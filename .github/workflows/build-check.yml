@@ -1,10 +1,15 @@
 name: Build check
 
-# Compile Linux SDL2 on demand, with no release and no merge. Quick way to see
-# whether master still builds, instead of waiting for a full "Sync upstream and
-# release" run. Manual only: no push trigger, so the Actions list only shows
-# the sync and the DAT generation.
+# Compile Linux SDL2 on every push and on demand, with no release and no merge.
+# Quick way to see whether master still builds, instead of waiting for a full
+# "Sync upstream and release" run.
+#
+# Limit: a push made by GITHUB_TOKEN (the sync job's own push) does not trigger
+# workflows, so this does not run on the sync's merge. It covers pushes from the
+# workstation and manual runs.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
