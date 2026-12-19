@@ -41,8 +41,8 @@ jobs:
             zip
             mingw-w64-x86_64-toolchain
             mingw-w64-x86_64-nasm
-            mingw-w64-x86_64-SDL2
-            mingw-w64-x86_64-SDL2_image
+            mingw-w64-x86_64-sdl2-compat
+            mingw-w64-x86_64-sdl2-image
             mingw-w64-x86_64-curl
 
       - name: Build Windows SDL2
@@ -55,6 +55,8 @@ jobs:
           cp fbneo.exe src/license.txt out/
           # DLL dont depend l'exe (SDL2, SDL2_image, curl...), prises dans MinGW64.
           ldd fbneo.exe | awk '/mingw64/ {print $3}' | xargs -I{} cp {} out/
+          # sdl2-compat charge SDL3.dll a l'execution : ldd ne le voit pas.
+          cp /mingw64/bin/SDL3.dll out/
           cd out && zip -r ../windows-sdl2-x86_64.zip .
 
       - name: Smoke test (sans jeu, doit afficher l'aide ou un code propre)
