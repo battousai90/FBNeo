@@ -31,6 +31,9 @@ if [ "$1 $2" = "release view" ] && [[ "$*" == *"--json assets"* ]]; then
   printf '%s\n' $ASSETS; exit 0
 fi
 # Comme GitHub : target_commitish ne change que par --target, pas avec le tag.
+if [ "$1" = api ] && [[ "$*" == *"{tag_name"* ]]; then
+  [ "${NO_DIGEST:-0}" = 1 ] || printf '{"target_commitish":"%s"}\n' "$(cat "$GH_TARGET")"; exit 0
+fi
 if [ "$1" = api ] && [[ "$*" == *published_at* ]]; then echo 2000-01-01T00:00:00Z; exit 0; fi
 if [ "$1" = api ] && [[ "$*" == *target_commitish* ]]; then cat "$GH_TARGET"; exit 0; fi
 if [ "$1 $2" = "release view" ]; then
@@ -46,13 +49,14 @@ exit 0
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/sleep"
 chmod +x "$WORK/bin/gh" "$WORK/bin/sleep"
+mkdir -p "$WORK/repo/.github/scripts"; cp "$ROOT/.github/scripts/publish-version-file.sh" "$WORK/repo/.github/scripts/"
 (cd "$WORK/repo" && git init -q && echo "77a0bfa5d0123456789abcdef0123456789abcde" > .github/upstream-synced \
   && git add -A && git -c user.name=t -c user.email=t@t commit -qm t)
 
 run() {   # run <release existe 0|1> <echecs avant succes>
   : > "$WORK/log"; rm -f "$WORK/count"; echo ancien-commit > "$WORK/target"
   (cd "$WORK/repo" && PATH="$WORK/bin:$PATH" GH_LOG="$WORK/log" GH_COUNT="$WORK/count" \
-    GH_TARGET="$WORK/target" ASSETS="${ASSETS-linux-sdl2-x86_64.zip windows-sdl2-x86_64.zip}" \
+    GH_TARGET="$WORK/target" ASSETS="${ASSETS-linux-sdl2-x86_64.zip windows-sdl2-x86_64.zip linux-sdl2-x86_64.json windows-sdl2-x86_64.json}" \
     RELEASE_EXISTS="$1" GH_FAILS="$2" bash -e "$WORK/step.sh" > "$WORK/out" 2>&1)
 }
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; cat "$WORK/log"; fails=$((fails + 1)); fi; }
@@ -68,10 +72,14 @@ HEAD_SHA="$(git -C "$WORK/repo" rev-parse HEAD)"
 line() { grep -n -- "$1" "$WORK/log" | head -1 | cut -d: -f1; }
 check "release presente : annonce le commit du build" '[ "$(cat "$WORK/target")" = "$HEAD_SHA" ]'
 check "release presente : ancien zip Windows retire" 'grep -q "release delete-asset latest windows-sdl2-x86_64.zip -R owner/fork --yes" "$WORK/log"'
-check "release presente : binaire, puis retrait Windows, puis annonce" '[ "$(line "release upload")" -lt "$(line "delete-asset")" ] && [ "$(line "delete-asset")" -lt "$(line "release edit")" ]'
+check "release presente : binaire, puis retrait Windows, puis annonce" '[ "$(line "release upload")" -lt "$(line "delete-asset latest windows-sdl2-x86_64.zip")" ] && [ "$(line "delete-asset latest windows-sdl2-x86_64.zip")" -lt "$(line "release edit")" ]'
 check "release presente : date renouvelee (brouillon puis publiee), apres l'annonce" '[ "$(line "release edit latest -R owner/fork --title")" -lt "$(line "--draft=true")" ] && [ "$(line "--draft=true")" -lt "$(line "--draft=false --latest")" ]'
 check "release presente : finit publiee" '[ "$(grep -- "--draft=" "$WORK/log" | tail -1)" = "gh release edit latest -R owner/fork --draft=false --latest" ]'
 check "release presente : date figee signalee sans echec" 'grep -q "::warning::la date" "$WORK/out"'
+check "fichiers de version retires avant le nouveau binaire" '[ "$(line "delete-asset latest linux-sdl2-x86_64.json")" -lt "$(line "release upload latest linux-sdl2-x86_64.zip")" ] && [ "$(line "delete-asset latest windows-sdl2-x86_64.json")" -lt "$(line "release upload latest linux-sdl2-x86_64.zip")" ]'
+check "fichier de version Linux publie en dernier" 'tail -1 "$WORK/log" | grep -qx "gh release upload latest linux-sdl2-x86_64.json -R owner/fork --clobber"'
+check "fichier de version : commit du build" 'grep -q "$HEAD_SHA" "$WORK/repo/linux-sdl2-x86_64.json"'
+check "fichier de version Windows laisse au build Windows" '! grep -q "upload.*windows" "$WORK/log"'
 check "release presente : pas de creation" '! grep -q "release create" "$WORK/log"'
 
 run 0 0; rc=$?
@@ -90,6 +98,8 @@ check "erreur qui dure : rien de supprime" '! grep -q "delete" "$WORK/log"'
 
 ASSETS="linux-sdl2-x86_64.zip" run 1 0; rc=$?
 check "zip Windows deja absent : succes, rien a retirer" '[ $rc = 0 ] && ! grep -q "delete-asset" "$WORK/log"'
+NO_DIGEST=1; export NO_DIGEST; run 1 0; rc=$?; unset NO_DIGEST
+check "fichier de version impossible : signale, publication reussie" '[ $rc = 0 ] && grep -q "::warning::fichier de version" "$WORK/out" && ! grep -q "upload latest linux-sdl2-x86_64.json" "$WORK/log"'
 export IGNORE_TARGET=1; run 1 0; rc=$?
 check "commit non annonce : l'etape echoue" '[ $rc != 0 ]'
 

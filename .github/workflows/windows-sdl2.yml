@@ -20,6 +20,11 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # Cache de compilation (ccache) : seuls les fichiers touches par l'amont
+      # sont recompiles. Absent ou illisible, tout se recompile comme avant.
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_MAXSIZE: 600M
     defaults:
       run:
         shell: msys2 {0}
@@ -41,12 +46,31 @@ jobs:
             zip
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-sdl2-compat
             mingw-w64-ucrt-x86_64-sdl2-image
             mingw-w64-ucrt-x86_64-curl
 
+      # Une entree de cache ne se modifie pas : chaque build enregistre la
+      # sienne et reprend la plus recente. GitHub efface seul les anciennes.
+      - name: Restore the compiler cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-windows-sdl2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-windows-sdl2-
+
       - name: Build Windows SDL2
-        run: make -j$(nproc) sdl2 SKIPDEPEND=1 RELEASEBUILD=1
+        run: |
+          # gcc.exe seul ne dit pas tout (cc1, as) : une mise a jour de gcc ou de
+          # binutils par MSYS2 rend l'ancien cache inutilisable.
+          tools="$(pacman -Q mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils | sha256sum | cut -c1-32)"
+          export CCACHE_COMPILERCHECK="string:$tools"
+          cc=gcc
+          if ccache --zero-stats; then cc="ccache gcc"; else echo "::warning::ccache indisponible, build complet"; fi
+          make -j$(nproc) sdl2 SKIPDEPEND=1 RELEASEBUILD=1 CC="$cc"
+          ccache --show-stats || true
 
       - name: Package
         run: |
@@ -75,3 +99,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload latest windows-sdl2-x86_64.zip --clobber -R "${{ github.repository }}"
+
+      # Sans lui, Bootcade interroge l'API comme avant : jamais bloquant.
+      - name: Add the version file to the latest release
+        if: inputs.publish
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/publish-version-file.sh windows-sdl2-x86_64.zip
+
+      # En dernier : ne retarde pas la mise en ligne du zip.
+      - name: Save the compiler cache
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-windows-sdl2-${{ github.run_id }}-${{ github.run_attempt }}

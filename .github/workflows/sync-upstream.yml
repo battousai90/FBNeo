@@ -176,6 +176,9 @@ jobs:
             # Le tag suit le build, la release reste en place avec ses autres
             # fichiers (DAT, Windows) jusqu'a ce que leurs workflows les remplacent.
             retry gh api -X PATCH "repos/$REPO/git/refs/tags/latest" -f sha="$SHA" -F force=true > /dev/null
+            # Les fichiers de version d'abord : ils decrivent l'ancien build.
+            retry drop_asset linux-sdl2-x86_64.json
+            retry drop_asset windows-sdl2-x86_64.json
             retry gh release upload latest linux-sdl2-x86_64.zip -R "$REPO" --clobber
             # Bootcade ne propose une version que si le zip de son systeme est
             # present : l'ancien zip Windows part avant l'annonce, sinon il
@@ -200,6 +203,9 @@ jobs:
           retry announced || { echo "::error::la release n'annonce pas le commit $SHA"; exit 1; }
           [[ "$(gh api "repos/$REPO/releases/tags/latest" --jq .published_at)" > "$START" ]] \
             || echo "::warning::la date de publication de la release n'a pas ete renouvelee"
+          # Sans lui, Bootcade interroge l'API comme avant : jamais bloquant.
+          REPO="$REPO" .github/scripts/publish-version-file.sh linux-sdl2-x86_64.zip \
+            || echo "::warning::fichier de version Linux non publie"
 
       # Declenchement explicite plutot que `workflow_run` cote generate-dats :
       # GitHub ne cree pas de run pour un evenement provoque par le
