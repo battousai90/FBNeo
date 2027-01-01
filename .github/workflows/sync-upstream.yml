@@ -146,23 +146,35 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "latest" -R "${{ github.repository }}" > /dev/null 2>&1; then
-            gh release delete "latest" -R "${{ github.repository }}" --cleanup-tag --yes
-          fi
+          # Mise a jour sur place, jamais de suppression : le 2027-01-01, la
+          # release supprimee puis recreee a recu un HTTP 500 entre les deux, et
+          # `latest` a disparu (plus de binaire ni de fbneo-dats.zip). Chaque
+          # appel est retente : une erreur 5xx de GitHub est souvent passagere.
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "echec ($i/5), nouvel essai"; sleep $((i * 15)); done; return 1; }
+          REPO="${{ github.repository }}"
+          SHA="$(git rev-parse HEAD)"
           # Le titre et les notes portent le commit amont repris : la page
           # "compare" de GitHub affiche desormais le fork comme eternellement
           # "N commits behind" (nous prenons le code de l'amont, pas son
           # historique), elle ne dit donc plus rien de l'etat de la synchro.
           # La release, elle, le dit.
           UP="$(tr -d '[:space:]' < .github/upstream-synced)"
-          gh release create "latest" -R "${{ github.repository }}" --title "FBNeo-sdl (upstream ${UP:0:9}, $(date -u +%Y-%m-%d))" \
-            --latest --target "$(git rev-parse HEAD)" \
-            --notes "Contient tout le code de finalburnneo/FBNeo jusqu'au commit [\`${UP:0:9}\`](https://github.com/finalburnneo/FBNeo/commit/$UP) inclus. Le bandeau \"N commits behind\" de la page du fork suit l'historique de l'amont (merge), la reference du code repris reste .github/upstream-synced.
+          TITLE="FBNeo-sdl (upstream ${UP:0:9}, $(date -u +%Y-%m-%d))"
+          NOTES="Contient tout le code de finalburnneo/FBNeo jusqu'au commit [\`${UP:0:9}\`](https://github.com/finalburnneo/FBNeo/commit/$UP) inclus. Le bandeau \"N commits behind\" de la page du fork suit l'historique de l'amont (merge), la reference du code repris reste .github/upstream-synced.
 
           Rebuild of finalburnneo/FBNeo master with the SDL/Linux DAT-generation gaps restored (GBA, Bally Astrocade). Upstream no longer maintains SDL/Linux, see https://raw.githubusercontent.com/finalburnneo/FBNeo/master/.github/workflows/nightly-release.yml notes.
 
-          fbneo-dats.zip: DAT files generated from this build by generate-dats.yml, pulled daily by the bootcade.duckdns.org homelab (scripts/fetch-fbneo-dats.sh in the homelab repo)." \
-            linux-sdl2-x86_64.zip
+          fbneo-dats.zip: DAT files generated from this build by generate-dats.yml, pulled daily by the bootcade.duckdns.org homelab (scripts/fetch-fbneo-dats.sh in the homelab repo)."
+          if gh release view latest -R "$REPO" > /dev/null 2>&1; then
+            # Le tag suit le build, la release reste en place avec ses autres
+            # fichiers (DAT, Windows) jusqu'a ce que leurs workflows les remplacent.
+            retry gh api -X PATCH "repos/$REPO/git/refs/tags/latest" -f sha="$SHA" -F force=true > /dev/null
+            retry gh release upload latest linux-sdl2-x86_64.zip -R "$REPO" --clobber
+            retry gh release edit latest -R "$REPO" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            retry gh release create latest -R "$REPO" --title "$TITLE" --notes "$NOTES" \
+              --latest --target "$SHA" linux-sdl2-x86_64.zip
+          fi
 
       # Declenchement explicite plutot que `workflow_run` cote generate-dats :
       # GitHub ne cree pas de run pour un evenement provoque par le
