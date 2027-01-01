@@ -18,13 +18,33 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 600M
     steps:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
           sudo apt-get -y update
-          sudo apt-get -y install libsdl2-dev libsdl2-image-dev libcurl4-openssl-dev
+          sudo apt-get -y install libsdl2-dev libsdl2-image-dev libcurl4-openssl-dev ccache
+
+      # Partage avec sync-upstream.yml ; voir .github/scripts/build-linux-sdl2.sh.
+      - name: Restore the compiler cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-linux-sdl2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-linux-sdl2-
 
       - name: Build Linux SDL2
-        run: make -j$(nproc) sdl2 SKIPDEPEND=1 RELEASEBUILD=1
+        run: .github/scripts/build-linux-sdl2.sh
+
+      # En dernier : ne retarde rien.
+      - name: Save the compiler cache
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-linux-sdl2-${{ github.run_id }}-${{ github.run_attempt }}

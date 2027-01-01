@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Teste le cache de compilation du build Windows (windows-sdl2.yml).
+# Teste le cache de compilation des builds Windows et Linux (windows-sdl2.yml,
+# sync-upstream.yml, build-check.yml).
 #
 #   .github/scripts/test-build-cache.sh
 #       le workflow : rien de ce qui existait n'a disparu, le cache ne peut pas
@@ -53,6 +54,33 @@ rc, b = run(ccache_ok=False)
 check("ccache en panne : build normal, reussi", rc == 0 and "arg=CC=gcc" in b)
 check("erreur de compilation : l'etape echoue", run(make_rc=2)[0] != 0)
 check("nouveau gcc : ancien cache ignore", run(gcc="16.2.0")[1][-1] != a[-1])
+
+# Les deux builds Linux.
+root = os.path.dirname(os.path.dirname(sys.argv[1]))
+script = open(os.path.join(root, "scripts", "build-linux-sdl2.sh")).read()
+keys = set()
+for file, name in (("sync-upstream.yml", "sync"), ("build-check.yml", "build")):
+    job = yaml.safe_load(open(os.path.join(root, "workflows", file)))["jobs"][name]; steps = job["steps"]
+    want = ["checkout", "Install dependencies", "Restore the compiler", "Build Linux"]
+    if name == "sync": want[1:1] = ["Merge upstream", "Push the sync"]; want += ["Publish release", "Generate the DAT"]
+    order = [at(x) for x in want + ["Save the compiler"]]
+    check(f"{file} : etapes dans l'ordre, cache enregistre en dernier", -1 not in order and order == sorted(order) and order[-1] == len(steps) - 1)
+    a, b = steps[at("Restore the compiler")], steps[at("Save the compiler")]
+    check(f"{file} : cache jamais bloquant, meme dossier et meme cle", a.get("continue-on-error") is b.get("continue-on-error") is True
+          and all(a["with"][k] == b["with"][k] for k in ("path", "key")) and a["with"]["key"].startswith(a["with"]["restore-keys"])
+          and job["env"]["CCACHE_DIR"].endswith("/" + a["with"]["path"]))
+    check(f"{file} : ccache installe, script commun", "ccache" in steps[at("Install dependencies")]["run"] and "build-linux-sdl2.sh" in steps[at("Build Linux")]["run"])
+    keys.add(a["with"]["restore-keys"])
+check("Linux : un seul cache pour les deux, distinct de Windows", len(keys) == 1 and keys != {restore["with"]["restore-keys"]})
+steps = [{"run": script}]; order = [0] * 4
+def gcc(v): tool("gcc", f'echo "gcc {v}"')
+gcc("13.3.0"); rc, a = run()
+check("Linux : build par ccache, options d'avant", rc == 0 and all(f"arg={x}" in a for x in ("CC=ccache gcc", "sdl2", "SKIPDEPEND=1", "RELEASEBUILD=1")))
+rc, b = run(ccache_ok=False)
+check("Linux : ccache en panne, build normal", rc == 0 and "arg=CC=gcc" in b)
+check("Linux : erreur de compilation, l'etape echoue", run(make_rc=2)[0] != 0)
+gcc("13.4.0")
+check("Linux : nouveau gcc, ancien cache ignore", run()[1][-1] != a[-1])
 sys.exit(1 if fails else 0)
 EOF
 
