@@ -31,6 +31,7 @@ if [ "$1 $2" = "release view" ] && [[ "$*" == *"--json assets"* ]]; then
   printf '%s\n' $ASSETS; exit 0
 fi
 # Comme GitHub : target_commitish ne change que par --target, pas avec le tag.
+if [ "$1" = api ] && [[ "$*" == *published_at* ]]; then echo 2000-01-01T00:00:00Z; exit 0; fi
 if [ "$1" = api ] && [[ "$*" == *target_commitish* ]]; then cat "$GH_TARGET"; exit 0; fi
 if [ "$1 $2" = "release view" ]; then
   [ "$RELEASE_EXISTS" = 1 ]; exit
@@ -68,6 +69,9 @@ line() { grep -n -- "$1" "$WORK/log" | head -1 | cut -d: -f1; }
 check "release presente : annonce le commit du build" '[ "$(cat "$WORK/target")" = "$HEAD_SHA" ]'
 check "release presente : ancien zip Windows retire" 'grep -q "release delete-asset latest windows-sdl2-x86_64.zip -R owner/fork --yes" "$WORK/log"'
 check "release presente : binaire, puis retrait Windows, puis annonce" '[ "$(line "release upload")" -lt "$(line "delete-asset")" ] && [ "$(line "delete-asset")" -lt "$(line "release edit")" ]'
+check "release presente : date renouvelee (brouillon puis publiee), apres l'annonce" '[ "$(line "release edit latest -R owner/fork --title")" -lt "$(line "--draft=true")" ] && [ "$(line "--draft=true")" -lt "$(line "--draft=false --latest")" ]'
+check "release presente : finit publiee" '[ "$(grep -- "--draft=" "$WORK/log" | tail -1)" = "gh release edit latest -R owner/fork --draft=false --latest" ]'
+check "release presente : date figee signalee sans echec" 'grep -q "::warning::la date" "$WORK/out"'
 check "release presente : pas de creation" '! grep -q "release create" "$WORK/log"'
 
 run 0 0; rc=$?

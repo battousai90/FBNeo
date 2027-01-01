@@ -153,6 +153,7 @@ jobs:
           retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "echec ($i/5), nouvel essai"; sleep $((i * 15)); done; return 1; }
           REPO="${{ github.repository }}"
           SHA="$(git rev-parse HEAD)"
+          START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           drop_asset() {
             local names
             names="$(gh release view latest -R "$REPO" --json assets --jq '.assets[].name')" || return 1
@@ -185,11 +186,20 @@ jobs:
             # suit pas le tag. Oublie le 2027-01-01 : plus aucune mise a jour
             # proposee aux joueurs. En dernier, une fois le binaire en place.
             retry gh release edit latest -R "$REPO" --title "$TITLE" --notes "$NOTES" --target "$SHA" --latest
+            # La date de publication ne bouge pas avec une modification, or
+            # Bootcade la compare a la date du binaire quand FBNeo n'a pas ete
+            # installe par lui. Repasser par l'etat brouillon la renouvelle,
+            # sans rien supprimer : si la republication echoue, les fichiers
+            # restent et le passage suivant la republie.
+            retry gh release edit latest -R "$REPO" --draft=true
+            retry gh release edit latest -R "$REPO" --draft=false --latest
           else
             retry gh release create latest -R "$REPO" --title "$TITLE" --notes "$NOTES" \
               --latest --target "$SHA" linux-sdl2-x86_64.zip
           fi
           retry announced || { echo "::error::la release n'annonce pas le commit $SHA"; exit 1; }
+          [[ "$(gh api "repos/$REPO/releases/tags/latest" --jq .published_at)" > "$START" ]] \
+            || echo "::warning::la date de publication de la release n'a pas ete renouvelee"
 
       # Declenchement explicite plutot que `workflow_run` cote generate-dats :
       # GitHub ne cree pas de run pour un evenement provoque par le
