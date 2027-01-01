@@ -5,7 +5,9 @@
 #     de suppression ;
 #   - release absente : creation ;
 #   - erreur passagere de GitHub (HTTP 500) : l'appel est retente et reussit ;
-#   - erreur qui dure : l'etape echoue, toujours sans rien supprimer.
+#   - erreur qui dure : l'etape echoue, toujours sans rien supprimer ;
+#   - la release annonce le commit du build (target_commitish, compare par
+#     Bootcade), apres le binaire et sans l'ancien zip Windows.
 #
 #   .github/scripts/test-publish-release.sh     -> 0 si tout passe
 set -u
@@ -25,11 +27,20 @@ mkdir -p "$WORK/bin" "$WORK/repo/.github"
 cat > "$WORK/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 echo "gh $*" >> "$GH_LOG"
+if [ "$1 $2" = "release view" ] && [[ "$*" == *"--json assets"* ]]; then
+  printf '%s\n' $ASSETS; exit 0
+fi
+# Comme GitHub : target_commitish ne change que par --target, pas avec le tag.
+if [ "$1" = api ] && [[ "$*" == *target_commitish* ]]; then cat "$GH_TARGET"; exit 0; fi
 if [ "$1 $2" = "release view" ]; then
   [ "$RELEASE_EXISTS" = 1 ]; exit
 fi
 n=$(cat "$GH_COUNT" 2>/dev/null || echo 0); echo $((n + 1)) > "$GH_COUNT"
 if [ "$n" -lt "$GH_FAILS" ]; then echo "HTTP 500 (https://api.github.com/...)" >&2; exit 1; fi
+while [ $# -gt 0 ]; do
+  if [ "$1" = --target ] && [ "${IGNORE_TARGET:-0}" = 0 ]; then echo "$2" > "$GH_TARGET"; fi
+  shift
+done
 exit 0
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/sleep"
@@ -38,19 +49,25 @@ chmod +x "$WORK/bin/gh" "$WORK/bin/sleep"
   && git add -A && git -c user.name=t -c user.email=t@t commit -qm t)
 
 run() {   # run <release existe 0|1> <echecs avant succes>
-  : > "$WORK/log"; rm -f "$WORK/count"
+  : > "$WORK/log"; rm -f "$WORK/count"; echo ancien-commit > "$WORK/target"
   (cd "$WORK/repo" && PATH="$WORK/bin:$PATH" GH_LOG="$WORK/log" GH_COUNT="$WORK/count" \
+    GH_TARGET="$WORK/target" ASSETS="${ASSETS-linux-sdl2-x86_64.zip windows-sdl2-x86_64.zip}" \
     RELEASE_EXISTS="$1" GH_FAILS="$2" bash -e "$WORK/step.sh" > "$WORK/out" 2>&1)
 }
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; cat "$WORK/log"; fails=$((fails + 1)); fi; }
 
 run 1 0; rc=$?
 check "release presente : succes" '[ $rc = 0 ]'
-check "release presente : jamais supprimee" '! grep -q "release delete" "$WORK/log"'
+check "release presente : jamais supprimee" '! grep -q "release delete latest" "$WORK/log"'
 check "release presente : tag deplace sur le build" 'grep -q "api -X PATCH repos/owner/fork/git/refs/tags/latest -f sha=$(git -C "$WORK/repo" rev-parse HEAD) -F force=true" "$WORK/log"'
 check "release presente : binaire remplace" 'grep -q "release upload latest linux-sdl2-x86_64.zip -R owner/fork --clobber" "$WORK/log"'
 check "release presente : titre avec le commit amont" 'grep -q "release edit latest -R owner/fork --title FBNeo-sdl (upstream 77a0bfa5d, " "$WORK/log"'
 check "release presente : notes avec le lien du commit" 'grep -q "commit/77a0bfa5d0123456789abcdef0123456789abcde) inclus" "$WORK/log"'
+HEAD_SHA="$(git -C "$WORK/repo" rev-parse HEAD)"
+line() { grep -n -- "$1" "$WORK/log" | head -1 | cut -d: -f1; }
+check "release presente : annonce le commit du build" '[ "$(cat "$WORK/target")" = "$HEAD_SHA" ]'
+check "release presente : ancien zip Windows retire" 'grep -q "release delete-asset latest windows-sdl2-x86_64.zip -R owner/fork --yes" "$WORK/log"'
+check "release presente : binaire, puis retrait Windows, puis annonce" '[ "$(line "release upload")" -lt "$(line "delete-asset")" ] && [ "$(line "delete-asset")" -lt "$(line "release edit")" ]'
 check "release presente : pas de creation" '! grep -q "release create" "$WORK/log"'
 
 run 0 0; rc=$?
@@ -66,6 +83,11 @@ run 1 99; rc=$?
 check "erreur qui dure : l'etape echoue" '[ $rc != 0 ]'
 check "erreur qui dure : 5 essais puis abandon" '[ "$(grep -c "refs/tags/latest" "$WORK/log")" = 5 ]'
 check "erreur qui dure : rien de supprime" '! grep -q "delete" "$WORK/log"'
+
+ASSETS="linux-sdl2-x86_64.zip" run 1 0; rc=$?
+check "zip Windows deja absent : succes, rien a retirer" '[ $rc = 0 ] && ! grep -q "delete-asset" "$WORK/log"'
+export IGNORE_TARGET=1; run 1 0; rc=$?
+check "commit non annonce : l'etape echoue" '[ $rc != 0 ]'
 
 [ "$fails" = 0 ] && echo "tout passe" || echo "$fails echec(s)"
 exit "$fails"
