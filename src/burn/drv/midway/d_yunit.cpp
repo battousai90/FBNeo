@@ -1872,7 +1872,6 @@ static INT32 DrvExit()
 
 static INT32 res_check()
 {
-#ifdef __LIBRETRO__
 	INT32 screen_width, screen_height;
 	BurnDrvGetVisibleSize(&screen_width, &screen_height);
 	if (screen_height != visible_height) {
@@ -1883,7 +1882,6 @@ static INT32 res_check()
 		BurnTransferRealloc();
 		return 1;
 	}
-#endif
 	return 0;
 }
 
