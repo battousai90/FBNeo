@@ -817,7 +817,7 @@ int dx9GeometryInit()
 			{
 				// Set up the 2nd pair of texture coordinates, used for scanlines or the high performance version of the cubic filter
 
-				double dScanOffset = nGameImageHeight / -2.0;
+				double dScanOffset = -(nGameImageHeight / 2);
 
 				if (bVidScanlines) {
 					int s, z = nImageHeight / nGameImageHeight;
@@ -828,17 +828,21 @@ int dx9GeometryInit()
 					dScanOffset += 0.5;
 				}
 
+				// A strip doesn't start on a whole line if the height isn't a multiple of RENDER_STRIPS,
+				// keep the fraction or the pattern restarts out of phase with the image
+				double dStripOffset = dScanOffset + (double)((nGameImageHeight * y) % RENDER_STRIPS) / RENDER_STRIPS;
+
 				// Set the texture coordinates for the scanlines
 				if (nRotateGame & 1) {
-					vScreen[nRotateGame & 2 ? 3 : 0].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 3 : 0].tv1 = dScanOffset + 0.0								+ 0.0000001;
-					vScreen[nRotateGame & 2 ? 2 : 1].tu1 = dScanOffset + (double)nGameHeight;	vScreen[nRotateGame & 2 ? 2 : 1].tv1 = dScanOffset + 0.0								+ 0.0000001;
-					vScreen[nRotateGame & 2 ? 1 : 2].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 1 : 2].tv1 = dScanOffset + (double)nGameWidth / RENDER_STRIPS + 0.0000001;
-					vScreen[nRotateGame & 2 ? 0 : 3].tu1 = dScanOffset + (double)nGameHeight;	vScreen[nRotateGame & 2 ? 0 : 3].tv1 = dScanOffset + (double)nGameWidth / RENDER_STRIPS + 0.0000001;
+					vScreen[nRotateGame & 2 ? 3 : 0].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 3 : 0].tv1 = dStripOffset + 0.0								+ 0.0000001;
+					vScreen[nRotateGame & 2 ? 2 : 1].tu1 = dScanOffset + (double)nGameHeight;	vScreen[nRotateGame & 2 ? 2 : 1].tv1 = dStripOffset + 0.0								+ 0.0000001;
+					vScreen[nRotateGame & 2 ? 1 : 2].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 1 : 2].tv1 = dStripOffset + (double)nGameWidth / RENDER_STRIPS + 0.0000001;
+					vScreen[nRotateGame & 2 ? 0 : 3].tu1 = dScanOffset + (double)nGameHeight;	vScreen[nRotateGame & 2 ? 0 : 3].tv1 = dStripOffset + (double)nGameWidth / RENDER_STRIPS + 0.0000001;
 				} else {
-					vScreen[nRotateGame & 2 ? 3 : 0].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 3 : 0].tv1 = dScanOffset + 0.0								 + 0.0000001;
-					vScreen[nRotateGame & 2 ? 2 : 1].tu1 = dScanOffset + (double)nGameWidth;	vScreen[nRotateGame & 2 ? 2 : 1].tv1 = dScanOffset + 0.0								 + 0.0000001;
-					vScreen[nRotateGame & 2 ? 1 : 2].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 1 : 2].tv1 = dScanOffset + (double)nGameHeight / RENDER_STRIPS + 0.0000001;
-					vScreen[nRotateGame & 2 ? 0 : 3].tu1 = dScanOffset + (double)nGameWidth;	vScreen[nRotateGame & 2 ? 0 : 3].tv1 = dScanOffset + (double)nGameHeight / RENDER_STRIPS + 0.0000001;
+					vScreen[nRotateGame & 2 ? 3 : 0].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 3 : 0].tv1 = dStripOffset + 0.0								 + 0.0000001;
+					vScreen[nRotateGame & 2 ? 2 : 1].tu1 = dScanOffset + (double)nGameWidth;	vScreen[nRotateGame & 2 ? 2 : 1].tv1 = dStripOffset + 0.0								 + 0.0000001;
+					vScreen[nRotateGame & 2 ? 1 : 2].tu1 = dScanOffset + 0.0;					vScreen[nRotateGame & 2 ? 1 : 2].tv1 = dStripOffset + (double)nGameHeight / RENDER_STRIPS + 0.0000001;
+					vScreen[nRotateGame & 2 ? 0 : 3].tu1 = dScanOffset + (double)nGameWidth;	vScreen[nRotateGame & 2 ? 0 : 3].tv1 = dStripOffset + (double)nGameHeight / RENDER_STRIPS + 0.0000001;
 				}
 			}
 		}
