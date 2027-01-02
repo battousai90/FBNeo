@@ -871,8 +871,9 @@ void tms57002_device::execute_run(int nCycles)
 		macc_read = macc_write;
 		macc_write = macc;
 
-#if defined(__GNUC__)
-		// threaded dispatch: one indirect jump per decoded micro-op (GCC / clang)
+#if defined(__GNUC__) && !defined(__clang__)
+		// threaded dispatch: one indirect jump per decoded micro-op
+		// (clang: not faster than the switch, and very slow to compile)
 		{
 			static const void *const optbl[] = {
 				&&op_0, &&op_1, &&op_2, &&op_3,
@@ -883,7 +884,8 @@ void tms57002_device::execute_run(int nCycles)
 			};
 			const icd *i;
 
-#define TMS_NEXT_ICD	do { i = cache.inst + ipc; ipc = i->next; goto *optbl[i->op]; } while (0)
+// no do { } while (0) here: with a scope around each computed goto, GCC 14+ takes minutes to parse this function
+#define TMS_NEXT_ICD	i = cache.inst + ipc; ipc = i->next; goto *optbl[i->op]
 
 		next_icd:
 			TMS_NEXT_ICD;
