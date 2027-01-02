@@ -60,6 +60,7 @@ static struct BurnInputInfo MegadriveMenacerInputList[] = {
 	{"P2 Button A",		BIT_DIGITAL,	MegadriveJoy2 +  6, "p2 fire 1" },
 	{"P2 Button B",		BIT_DIGITAL,	MegadriveJoy2 +  4, "p2 fire 2" },
 	{"P2 Button C",		BIT_DIGITAL,	MegadriveJoy2 +  5, "p2 fire 3" },
+	{"P2 Reload",		BIT_DIGITAL,	MegadriveJoy2 +  8, "p2 fire 4" },
 
 	{"Reset",		BIT_DIGITAL,	&MegadriveReset,     "reset"    },
 	{"Dip A",		BIT_DIPSWITCH,	MegadriveDIP  + 0,   "dip"      },
@@ -86,11 +87,13 @@ static struct BurnInputInfo MegadriveJustifierInputList[] = {
 	A("P2 Gun X",     	BIT_ANALOG_REL, &MegadriveAnalog[0],"p2 x-axis"),
 	A("P2 Gun Y",     	BIT_ANALOG_REL, &MegadriveAnalog[1],"p2 y-axis"),
 	{"P2 Fire",			BIT_DIGITAL,	MegadriveJoy2 +  6, "p2 fire 1" },
+	{"P2 Reload",		BIT_DIGITAL,	MegadriveJoy2 +  8, "p2 fire 2" },
 
 	{"P3 Start",		BIT_DIGITAL,	MegadriveJoy3 +  7, "p3 start"  },
 	A("P3 Gun X",     	BIT_ANALOG_REL, &MegadriveAnalog[2],"p3 x-axis"),
 	A("P3 Gun Y",     	BIT_ANALOG_REL, &MegadriveAnalog[3],"p3 y-axis"),
 	{"P3 Fire",			BIT_DIGITAL,	MegadriveJoy3 +  6, "p3 fire 1" },
+	{"P3 Reload",		BIT_DIGITAL,	MegadriveJoy3 +  8, "p3 fire 2" },
 
 	{"Reset",			BIT_DIGITAL,	&MegadriveReset,     "reset"    },
 	{"Dip A",			BIT_DIPSWITCH,	MegadriveDIP  + 0,   "dip"      },
@@ -302,7 +305,7 @@ static struct BurnDIPInfo MegadriveDIPList[] = {
 };
 
 static struct BurnDIPInfo MegadriveMenacerDIPList[] = {
-	DIP_OFFSET(0x13)
+	DIP_OFFSET(0x14)
 	{0x00,	0xff, 0xff,	0x21,  NULL}, // autodetect
 	{0x01,	0xff, 0xff, 0x03,  NULL               },
 
@@ -323,7 +326,7 @@ static struct BurnDIPInfo MegadriveMenacerDIPList[] = {
 STDDIPINFO(MegadriveMenacer)
 
 static struct BurnDIPInfo MegadriveJustifierDIPList[] = {
-	DIP_OFFSET(0x15)
+	DIP_OFFSET(0x17)
 	{0x00,	0xff, 0xff,	0x21,  NULL				  }, // autodetect
 	{0x01,	0xff, 0xff, 0x03,  NULL               },
 
