@@ -84,8 +84,15 @@ typedef void (*dma_draw_func)(void);
 
 
 /*** fast pixel extractors ***/
-#if defined(LSB_FIRST) && !defined(__LIBRETRO__)
-#define EXTRACTGEN(m)   ((*(UINT16 *)&base[o >> 3] >> (o & 7)) & (m))
+#ifdef LSB_FIRST
+// the address can be odd: memcpy is safe everywhere, and compiles to a single load where possible
+static inline UINT16 dma_read16(const UINT8 *p)
+{
+	UINT16 v;
+	memcpy(&v, p, sizeof(v));
+	return v;
+}
+#define EXTRACTGEN(m)   ((dma_read16(&base[o >> 3]) >> (o & 7)) & (m))
 #else
 #define EXTRACTGEN(m)   (((base[o >> 3] | (base[(o >> 3) + 1] << 8)) >> (o & 7)) & (m))
 #endif
