@@ -9,13 +9,7 @@
 #include "burn_gun.h"
 
 #define XUNIT_SCREEN_WIDTH  400
-// standalone builds have an issue where filters don't work properly
-// if height is not divisible by 4
-#ifndef __LIBRETRO__
-#define XUNIT_SCREEN_HEIGHT 256
-#else
 #define XUNIT_SCREEN_HEIGHT 254
-#endif
 
 static UINT8 *AllMem;
 static UINT8 *AllRam;
