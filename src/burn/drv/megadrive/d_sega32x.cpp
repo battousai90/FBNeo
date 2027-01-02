@@ -621,21 +621,21 @@ struct BurnDriver BurnDrvs32x_nflqbc = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Pinocchio (Euro, Prototype 19950612)
+// Disney's Pinocchio 32X (Euro, Prototype 19950612)
 
-static struct BurnRomInfo s32x_pinocchiRomDesc[] = {
-	{ "Pinocchio (Euro, Proto 19950612)(Virgin Interactive).32x", 0x400000, 0x390a90f9, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+static struct BurnRomInfo s32x_pinoc32xRomDesc[] = {
+	{ "Disney's Pinocchio 32X (Euro, Proto 19950612)(Virgin Interactive).32x", 0x400000, 0x390a90f9, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
 };
 
-STD_ROM_PICK(s32x_pinocchi)
-STD_ROM_FN(s32x_pinocchi)
+STD_ROM_PICK(s32x_pinoc32x)
+STD_ROM_FN(s32x_pinoc32x)
 
-struct BurnDriver BurnDrvs32x_pinocchi = {
-	"s32x_pinocchi", NULL, NULL, NULL, "1995",
-	"Pinocchio (Europe, Prototype 19950612)\0", NULL, "Virgin Interactive", "Sega 32X",
+struct BurnDriver BurnDrvs32x_pinoc32x = {
+	"s32x_pinoc32x", NULL, NULL, NULL, "1995",
+	"Disney's Pinocchio 32X (Euro, Prototype 19950612)\0", NULL, "Virgin Interactive", "Sega 32X",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_PROTOTYPE, 1, HARDWARE_SEGA_32X, GBF_PLATFORM, 0,
-	S32XGetZipName, s32x_pinocchiRomInfo, s32x_pinocchiRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
+	S32XGetZipName, s32x_pinoc32xRomInfo, s32x_pinoc32xRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
 	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -712,6 +712,25 @@ struct BurnDriver BurnDrvs32x_sangoku4 = {
 	L"Sangokushi IV (Japan)\0\u4e09\u570b\u5fd7 IV\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 8, HARDWARE_SEGA_32X, GBF_STRATEGY, 0,
 	S32XGetZipName, s32x_sangoku4RomInfo, s32x_sangoku4RomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
+	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Sangokushi IV (Hack, English v0.90)
+
+static struct BurnRomInfo s32x_sangoku4teRomDesc[] = {
+	{ "Sangokushi IV T-Eng v0.90 (2026)(Jenovi).32x", 4194304, 0x0e61d1c5, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+};
+
+STD_ROM_PICK(s32x_sangoku4te)
+STD_ROM_FN(s32x_sangoku4te)
+
+struct BurnDriver BurnDrvs32x_sangoku4te = {
+	"s32x_sangoku4te", "s32x_sangoku4", NULL, NULL, "2026",
+	"Sangokushi IV (Hack, English v0.90)\0", NULL, "Jenovi", "Sega 32X",
+	L"Sangokushi IV (Hack, English v0.90)\0\u4e09\u570b\u5fd7 IV\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 8, HARDWARE_SEGA_32X, GBF_STRATEGY, 0,
+	S32XGetZipName, s32x_sangoku4teRomInfo, s32x_sangoku4teRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
 	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -1256,6 +1275,25 @@ struct BurnDriver BurnDrvs32x_blakestone = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Chase H.Q. 32X (HB, v1.2)
+
+static struct BurnRomInfo s32x_chasehq32xRomDesc[] = {
+	{ "Chase HQ 32X v1.2 (2026)(ShinobiZ).32x", 4194304, 0x75bd50e4, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+};
+
+STD_ROM_PICK(s32x_chasehq32x)
+STD_ROM_FN(s32x_chasehq32x)
+
+struct BurnDriver BurnDrvs32x_chasehq32x = {
+	"s32x_chasehq32x", NULL, NULL, NULL, "2026",
+	"Chase H.Q. 32X (HB, v1.2)\0", NULL, "ShinobiZ", "Sega 32X",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_32X, GBF_ACTION | GBF_RACING, 0,
+	S32XGetZipName, s32x_chasehq32xRomInfo, s32x_chasehq32xRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
+	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 static INT32 deadsectorInit()
 {
 	INT32 rc = MegadriveInit32X();
@@ -1379,6 +1417,25 @@ struct BurnDriver BurnDrvs32x_neondrift = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Disney's Pinocchio 32X Special Edition (Hack)
+// https://www.romhacking.net/hacks/6478/
+static struct BurnRomInfo s32x_pinoc32xseRomDesc[] = {
+	{ "Disney's Pinocchio 32X Special Edition (2022)(Linkuei).32x", 4194304, 0x3eec5b82, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+};
+
+STD_ROM_PICK(s32x_pinoc32xse)
+STD_ROM_FN(s32x_pinoc32xse)
+
+struct BurnDriver BurnDrvs32x_pinoc32xse = {
+	"s32x_pinoc32xse", "s32x_pinoc32x", NULL, NULL, "2022",
+	"Disney's Pinocchio 32X Special Edition (Hack)\0", NULL, "Linkuei", "Sega 32X",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_32X, GBF_PLATFORM, 0,
+	S32XGetZipName, s32x_pinoc32xseRomInfo, s32x_pinoc32xseRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
+	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Prince of Persia 32X (HB)
 
 static struct BurnRomInfo s32x_ppersia32xRomDesc[] = {
@@ -1417,10 +1474,10 @@ struct BurnDriver BurnDrvs32x_ppersia232x = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Rayman (HB, v1.3)
+// Rayman (M3) (HB, v1.3)
 
 static struct BurnRomInfo s32x_rayman32xRomDesc[] = {
-	{ "Rayman v1.3 (2026)(Naibel).32x", 10485760, 0x89f8a98f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+	{ "Rayman M3 v1.3 (2026)(Naibel).32x", 10485760, 0x89f8a98f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
 };
 
 STD_ROM_PICK(s32x_rayman32x)
@@ -1428,10 +1485,29 @@ STD_ROM_FN(s32x_rayman32x)
 
 struct BurnDriver BurnDrvs32x_rayman32x = {
 	"s32x_rayman32x", NULL, NULL, NULL, "2026",
-	"Rayman (HB, v1.3)\0", NULL, "Naibel", "Sega 32X",
+	"Rayman (M3) (HB, v1.3)\0", NULL, "Naibel", "Sega 32X",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_32X | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2, GBF_PLATFORM, 0,
 	S32XGetZipName, s32x_rayman32xRomInfo, s32x_rayman32xRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
+	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Saucer Attack: The Revenge 32X (M7) (HB)
+
+static struct BurnRomInfo s32x_sauceratk32xRomDesc[] = {
+	{ "Saucer Attack - The Revenge 32X M7 (2026)(ShinobiZ).32x", 4194304, 0x06157633, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000 },
+};
+
+STD_ROM_PICK(s32x_sauceratk32x)
+STD_ROM_FN(s32x_sauceratk32x)
+
+struct BurnDriver BurnDrvs32x_sauceratk32x = {
+	"s32x_sauceratk32x", NULL, NULL, NULL, "2026",
+	"Saucer Attack: The Revenge 32X (M7) (HB)\0", NULL, "ShinobiZ", "Sega 32X",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_32X, GBF_SHOOT, 0,
+	S32XGetZipName, s32x_sauceratk32xRomInfo, s32x_sauceratk32xRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
 	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
