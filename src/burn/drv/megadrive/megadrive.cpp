@@ -48,6 +48,8 @@ static UINT16 lg_latched = 0;
 static INT32 lg_x_offset = 0;
 static INT32 lg_y_offset = 0;
 static bool lg_has_reticle = true;
+static bool lg_offscreen = false; // no light at the screen edges
+static UINT8 lg_reload[2] = { 0, 0 }; // frames left without light after pressing reload
 //#define CYCDBUG
 
 #define OSC_NTSC 53693175
@@ -3502,7 +3504,11 @@ static void SetupCustomCartridgeMappers()
 		SekSetReadWordHandler(7, _16ZhangReadWord);
 		SekClose();
 	}
+}
 
+// lightguns and multitaps, for carts with or without the 32x
+static void SetupControllers()
+{
 	has_gun = 0;
 	if ((BurnDrvGetHardwareCode() & 0x0f00) == HARDWARE_SEGA_MEGADRIVE_LIGHTGUN_MENACER) {
 		bprintf(0, _T("With: Menacer lightgun\n"));
@@ -3951,6 +3957,23 @@ void MegadriveLightGunOffsets(INT32 x, INT32 y, bool reticle)
 	}
 }
 
+void MegadriveLightGunOffscreen()
+{
+	lg_offscreen = true;
+}
+
+// games reload by shooting off-screen: the gun sees no light there
+static bool LightGunSeesLight(INT32 gun)
+{
+	if (lg_reload[gun]) return false;
+	if (!lg_offscreen) return true;
+
+	INT32 x = BurnGunReturnX(gun);
+	INT32 y = BurnGunReturnY(gun);
+
+	return (x > 0x01 && x < 0xfd && y > 0x01 && y < 0xfd);
+}
+
 INT32 MegadriveInitNoDebug()
 {
 	INT32 rc = MegadriveInit();
@@ -4177,6 +4200,7 @@ INT32 MegadriveInit()
 		if (S32XMode && S32XInit(NULL, 0)) return 1;
 	} else if (S32XMode) {
 		MegadriveSetupSRAM();
+		SetupControllers();
 		S32XCartRemap = S32XCartRemapCB;
 		S32XCartWrite = S32XCartWriteCB;
 		if (Ssf2Detect()) Ssf2MapperInit(); // the 32x handles the $a130xx writes (S32XCartWriteCB)
@@ -4184,6 +4208,7 @@ INT32 MegadriveInit()
 	} else {
 		MegadriveSetupSRAM();
 		SetupCustomCartridgeMappers();
+		SetupControllers();
 		if (megasd_init()) return 1;
 
 		if ((BurnDrvGetHardwareCode() & 0x3f) == HARDWARE_SEGA_MEGADRIVE_PCB_SVP) {
@@ -4273,6 +4298,8 @@ INT32 MegadriveExit()
 		lg_x_offset = 0;
 		lg_y_offset = 0;
 		lg_has_reticle = true;
+		lg_offscreen = false;
+		lg_reload[0] = lg_reload[1] = 0;
 	}
 
 	BurnFreeMemIndex();
@@ -5807,6 +5834,14 @@ INT32 MegadriveFrame()
 		if (has_gun == GUN_JUSTIFIER) {
 			BurnGunMakeInputs(1, MegadriveAnalog[2], MegadriveAnalog[3]);
 		}
+		// reload button: bit 8 (not a real gun button), pulls the trigger (A) with no light
+		for (INT32 i = 0; i < 2; i++) {
+			if (lg_reload[i]) lg_reload[i]--;
+			if (JoyPad->pad[1 + i] & 0x100) {
+				JoyPad->pad[1 + i] |= 0x40;
+				lg_reload[i] = 10; // the light is checked a few frames after the trigger
+			}
+		}
 	}
 
 	SekCyclesNewFrame(); // for sound sync
@@ -5859,7 +5894,9 @@ INT32 MegadriveFrame()
 	RamVReg->status &= ~0x88; // clear V-Int, come out of vblank
 	RamVReg->v_counter = 0;
 
-	INT32 lg_y_value = (has_gun) ? (BurnGunReturnY(0) * lines_vis / 256) : 0;
+	INT32 lg_y_value[2] = { 0, 0 };
+	if (has_gun) lg_y_value[0] = BurnGunReturnY(0) * lines_vis / 256;
+	if (has_gun == GUN_JUSTIFIER) lg_y_value[1] = BurnGunReturnY(1) * lines_vis / 256;
 
 	for (INT32 y=0; y<lines; y++) {
 
@@ -5885,14 +5922,16 @@ INT32 MegadriveFrame()
 		if (has_gun) {
 			//extern int counter;
 			//lg_y_offset=counter;
-			if (lg_y_value == y + lg_y_offset && y + lg_y_offset < lines_vis) {
+			// justifier: TR selects the gun (0: blue, 1: pink), TL low enables it
+			INT32 gun = (has_gun == GUN_JUSTIFIER) ? ((RamIO[2] >> 5) & 1) : 0;
+			if (lg_y_value[gun] == y + lg_y_offset && y + lg_y_offset < lines_vis && LightGunSeesLight(gun)) {
 				//xxxxxxxxdinkxxxxx
 				if ((RamIO[4] | RamIO[5]) & 0x80) {
 					const h_ h = hints[RamVReg->reg[12] & 1];
-					int slot = ((BurnGunReturnX(0) * h.hres / 256) + lg_x_offset) >> 1;
+					int slot = ((BurnGunReturnX(gun) * h.hres / 256) + lg_x_offset) >> 1;
 					if (slot >= h.start) slot += h.end - h.start;
 
-					if ( (has_gun == GUN_JUSTIFIER && !(RamIO[2] & 0x30) ) ||
+					if ( (has_gun == GUN_JUSTIFIER && !(RamIO[2] & 0x10) ) ||
 						has_gun == GUN_MENACER) {
 
 						lg_latched = 1;
@@ -6120,6 +6159,7 @@ INT32 MegadriveScan(INT32 nAction, INT32 *pnMin)
 
 		if (has_gun != 0) {
 			BurnGunScan();
+			SCAN_VAR(lg_reload);
 		}
 
 		if (papriummode) {

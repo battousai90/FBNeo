@@ -45,6 +45,7 @@ INT32 MegadriveScan(INT32 nAction, INT32 *pnMin);
 INT32 MegadriveDraw();
 
 void MegadriveLightGunOffsets(INT32 x, INT32 y, bool reticle = true);
+void MegadriveLightGunOffscreen();
 
 // pier solar
 void md_eeprom_stm95_reset();

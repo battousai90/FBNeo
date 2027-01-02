@@ -37,6 +37,41 @@ static struct BurnInputInfo S32XInputList[] = {
 
 STDINPUTINFO(S32X)
 
+#define A(a, b, c, d) {a, b, (UINT8*)(c), d}
+static struct BurnInputInfo S32XJustifierInputList[] = {
+	{"P1 Start",		BIT_DIGITAL,	MegadriveJoy1 +  7, "p1 start"  },
+	{"P1 Up",		BIT_DIGITAL,	MegadriveJoy1 +  0, "p1 up"     },
+	{"P1 Down",		BIT_DIGITAL,	MegadriveJoy1 +  1, "p1 down"   },
+	{"P1 Left",		BIT_DIGITAL,	MegadriveJoy1 +  2, "p1 left"   },
+	{"P1 Right",		BIT_DIGITAL,	MegadriveJoy1 +  3, "p1 right"  },
+	{"P1 Button A",		BIT_DIGITAL,	MegadriveJoy1 +  6, "p1 fire 1" },
+	{"P1 Button B",		BIT_DIGITAL,	MegadriveJoy1 +  4, "p1 fire 2" },
+	{"P1 Button C",		BIT_DIGITAL,	MegadriveJoy1 +  5, "p1 fire 3" },
+	{"P1 Button X",		BIT_DIGITAL,	MegadriveJoy1 + 10, "p1 fire 4" },
+	{"P1 Button Y",		BIT_DIGITAL,	MegadriveJoy1 +  9, "p1 fire 5" },
+	{"P1 Button Z",		BIT_DIGITAL,	MegadriveJoy1 +  8, "p1 fire 6" },
+	{"P1 Mode",		BIT_DIGITAL,	MegadriveJoy1 + 11, "p1 select" },
+
+	{"P2 Start",		BIT_DIGITAL,	MegadriveJoy2 +  7, "p2 start"  },
+	A("P2 Gun X",		BIT_ANALOG_REL,	&MegadriveAnalog[0], "p2 x-axis"),
+	A("P2 Gun Y",		BIT_ANALOG_REL,	&MegadriveAnalog[1], "p2 y-axis"),
+	{"P2 Fire",		BIT_DIGITAL,	MegadriveJoy2 +  6, "p2 fire 1" },
+	{"P2 Reload",		BIT_DIGITAL,	MegadriveJoy2 +  8, "p2 fire 2" },
+
+	{"P3 Start",		BIT_DIGITAL,	MegadriveJoy3 +  7, "p3 start"  },
+	A("P3 Gun X",		BIT_ANALOG_REL,	&MegadriveAnalog[2], "p3 x-axis"),
+	A("P3 Gun Y",		BIT_ANALOG_REL,	&MegadriveAnalog[3], "p3 y-axis"),
+	{"P3 Fire",		BIT_DIGITAL,	MegadriveJoy3 +  6, "p3 fire 1" },
+	{"P3 Reload",		BIT_DIGITAL,	MegadriveJoy3 +  8, "p3 fire 2" },
+
+	{"Reset",		BIT_DIGITAL,	&MegadriveReset,     "reset"    },
+	{"Dip A",		BIT_DIPSWITCH,	MegadriveDIP  + 0,   "dip"      },
+	{"Dip B",		BIT_DIPSWITCH,	MegadriveDIP  + 1,   "dip"      },
+};
+#undef A
+
+STDINPUTINFO(S32XJustifier)
+
 static struct BurnDIPInfo S32XDIPList[] = {
 	{0x19,	0xff, 0xff, 0x21, NULL				},
 
@@ -49,6 +84,19 @@ static struct BurnDIPInfo S32XDIPList[] = {
 };
 
 STDDIPINFO(S32X)
+
+static struct BurnDIPInfo S32XJustifierDIPList[] = {
+	{0x17,	0xff, 0xff, 0x21, NULL				},
+
+	{0,		0xfe, 0,       5, "Hardware"		},
+	{0x17,	0x01, 0xc1, 0x01, "Auto Detect"		},
+	{0x17,	0x01, 0xc1, 0x00, "Japan NTSC"		},
+	{0x17,	0x01, 0xc1, 0x40, "Japan PAL"		},
+	{0x17,	0x01, 0xc1, 0x80, "USA"				},
+	{0x17,	0x01, 0xc1, 0xc0, "Europe"			},
+};
+
+STDDIPINFO(S32XJustifier)
 
 static INT32 S32XGetZipName(char** pszName, UINT32 i)
 {
@@ -1208,6 +1256,15 @@ struct BurnDriver BurnDrvs32x_blakestone = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+static INT32 deadsectorInit()
+{
+	INT32 rc = MegadriveInit32X();
+	if (!rc) {
+		MegadriveLightGunOffscreen();
+	}
+	return rc;
+}
+
 // Dead Sector (HB, official beta)
 
 static struct BurnRomInfo s32x_deadsectorRomDesc[] = {
@@ -1222,8 +1279,8 @@ struct BurnDriver BurnDrvs32x_deadsector = {
 	"Dead Sector (HB, official beta)\0", "Lightgun 'The Justifier' compatible game", "BigStump Games", "Sega 32X",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_32X | HARDWARE_SEGA_MEGADRIVE_LIGHTGUN_JUSTIFIER, GBF_SHOOT, 0,
-	S32XGetZipName, s32x_deadsectorRomInfo, s32x_deadsectorRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
-	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	S32XGetZipName, s32x_deadsectorRomInfo, s32x_deadsectorRomName, NULL, NULL, NULL, NULL, S32XJustifierInputInfo, S32XJustifierDIPInfo,
+	deadsectorInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
